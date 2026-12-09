@@ -2,10 +2,8 @@ import { Plus } from 'lucide-react';
 
 interface HeaderProps {
   activeSection: 'overview' | 'history' | 'timer' | 'exams';
-  studentLabel: string;
   onNavigate: (section: 'overview' | 'history' | 'timer' | 'exams') => void;
   onOpenNewSession: () => void;
-  onOpenLogin: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: 'overview' | 'history' | 'timer' | 'exams'; label: string }> = [
@@ -17,10 +15,8 @@ const NAV_ITEMS: Array<{ id: 'overview' | 'history' | 'timer' | 'exams'; label: 
 
 export function Header({
   activeSection,
-  studentLabel,
   onNavigate,
   onOpenNewSession,
-  onOpenLogin,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090E1A]/85 backdrop-blur-md">
@@ -68,13 +64,6 @@ export function Header({
               </a>
             );
           })}
-          <button
-            type="button"
-            onClick={onOpenLogin}
-            className="py-1 text-slate-300 hover:text-sky-300 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm max-w-[140px] truncate"
-          >
-            {studentLabel}
-          </button>
         </nav>
 
         {/* Zone 3: Single primary action button */}

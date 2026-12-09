@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
 import { Compass, RotateCcw, Snowflake } from 'lucide-react';
 import { DashboardOverview } from './components/DashboardOverview';
 import { ExamCountdown } from './components/ExamCountdown';
@@ -8,20 +7,7 @@ import { FocusTimer } from './components/FocusTimer';
 import { Header } from './components/Header';
 import { SessionFormModal } from './components/SessionFormModal';
 import { SessionHistory } from './components/SessionHistory';
-import { StudentLoginPage } from './components/StudentLoginPage';
 import { WinterAtmosphere } from './components/WinterAtmosphere';
-import { auth } from './firebase';
-import {
-  createExamInCloud,
-  createFocusAppInCloud,
-  createSessionInCloud,
-  deleteExamInCloud,
-  deleteFocusAppInCloud,
-  deleteSessionInCloud,
-  ensureStudentProfileAndLoad,
-  updateGoalInCloud,
-  updateSessionInCloud,
-} from './services/firestoreSync';
 import { ConfidenceRating, ExamItem, FilterState, FocusApp, StudySession } from './types/study';
 import {
   createSampleExams,
@@ -37,6 +23,7 @@ import {
   saveFocusApps,
   saveSessions,
   saveWeeklyGoal,
+  STORAGE_KEYS,
 } from './utils/storage';
 import {
   computeDailyActivityLast7Days,
@@ -47,10 +34,6 @@ import {
 } from './utils/studyCalculations';
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [cloudLoading, setCloudLoading] = useState<boolean>(false);
-  const [showLoginPage, setShowLoginPage] = useState<boolean>(false);
-
   const [sessions, setSessions] = useState<StudySession[]>(() => loadSessions());
   const [weeklyGoalHours, setWeeklyGoalHours] = useState<number>(() => loadWeeklyGoal());
   const [exams, setExams] = useState<ExamItem[]>(() => loadExams());
@@ -81,64 +64,45 @@ export default function App() {
   // Undo delete toast
   const [deletedBackup, setDeletedBackup] = useState<StudySession | null>(null);
 
-  // Subscribe to Firebase Auth state (gates Firestore access vs Guest Mode localStorage)
+  // Persist state reliably to browser localStorage
   useEffect(() => {
-    if (!auth) return;
-    let cancelled = false;
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (cancelled) return;
-      setCurrentUser(user);
-
-      if (user) {
-        setCloudLoading(true);
-        try {
-          const cloudData = await ensureStudentProfileAndLoad(user);
-          if (!cancelled) {
-            setSessions(cloudData.sessions);
-            setWeeklyGoalHours(cloudData.weeklyGoalHours);
-            setExams(cloudData.exams);
-            setFocusApps(cloudData.focusApps);
-            setDeletedBackup(null);
-          }
-        } finally {
-          if (!cancelled) setCloudLoading(false);
-        }
-      } else {
-        // Guest mode: restore browser localStorage state cleanly
-        setSessions(loadSessions());
-        setWeeklyGoalHours(loadWeeklyGoal());
-        setExams(loadExams());
-        setFocusApps(loadFocusApps());
-        setDeletedBackup(null);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, []);
-
-  // Persist to localStorage ONLY when in Guest Mode (unauthenticated)
-  useEffect(() => {
-    if (!currentUser) saveSessions(sessions);
-  }, [sessions, currentUser]);
+    saveSessions(sessions);
+  }, [sessions]);
 
   useEffect(() => {
-    if (!currentUser) saveWeeklyGoal(weeklyGoalHours);
-  }, [weeklyGoalHours, currentUser]);
+    saveWeeklyGoal(weeklyGoalHours);
+  }, [weeklyGoalHours]);
 
   useEffect(() => {
-    if (!currentUser) saveExams(exams);
-  }, [exams, currentUser]);
+    saveExams(exams);
+  }, [exams]);
 
   useEffect(() => {
-    if (!currentUser) saveFocusApps(focusApps);
-  }, [focusApps, currentUser]);
+    saveFocusApps(focusApps);
+  }, [focusApps]);
 
   useEffect(() => {
     saveAtmosphereEnabled(atmosphereEnabled);
   }, [atmosphereEnabled]);
+
+  // Keep progress synced across open browser tabs
+  useEffect(() => {
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEYS.SESSIONS) {
+        setSessions(loadSessions());
+      } else if (event.key === STORAGE_KEYS.GOAL) {
+        setWeeklyGoalHours(loadWeeklyGoal());
+      } else if (event.key === STORAGE_KEYS.EXAMS) {
+        setExams(loadExams());
+      } else if (event.key === STORAGE_KEYS.FOCUS_APPS) {
+        setFocusApps(loadFocusApps());
+      } else if (event.key === STORAGE_KEYS.ATMOSPHERE) {
+        setAtmosphereEnabled(loadAtmosphereEnabled());
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   useEffect(() => {
     if (!deletedBackup) return;
@@ -182,9 +146,6 @@ export default function App() {
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
   }, [sessions]);
 
-  const studentLabel = currentUser
-    ? currentUser.displayName?.split(' ')[0] || 'Account'
-    : 'Student Login';
 
   const handleNavigate = (section: 'overview' | 'history' | 'timer' | 'exams') => {
     setActiveSection(section);
@@ -217,21 +178,20 @@ export default function App() {
     notes?: string;
   }) => {
     if (data.id) {
-      const updatedSession: StudySession = {
-        id: data.id,
-        date: data.date,
-        subject: data.subject,
-        minutes: data.minutes,
-        confidence: data.confidence,
-        notes: data.notes,
-        createdAt: sessions.find((s) => s.id === data.id)?.createdAt ?? Date.now(),
-      };
-      setSessions((prev) =>
-        prev.map((item) => (item.id === data.id ? updatedSession : item))
-      );
-      if (currentUser) {
-        void updateSessionInCloud(currentUser.uid, updatedSession);
-      }
+      setSessions((prev) => {
+        const updatedSession: StudySession = {
+          id: data.id!,
+          date: data.date,
+          subject: data.subject,
+          minutes: data.minutes,
+          confidence: data.confidence,
+          notes: data.notes,
+          createdAt: prev.find((s) => s.id === data.id)?.createdAt ?? Date.now(),
+        };
+        const next = prev.map((item) => (item.id === data.id ? updatedSession : item));
+        saveSessions(next);
+        return next;
+      });
     } else {
       const newEntry: StudySession = {
         id: `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -242,10 +202,11 @@ export default function App() {
         notes: data.notes,
         createdAt: Date.now(),
       };
-      setSessions((prev) => [newEntry, ...prev]);
-      if (currentUser) {
-        void createSessionInCloud(currentUser.uid, newEntry);
-      }
+      setSessions((prev) => {
+        const next = [newEntry, ...prev];
+        saveSessions(next);
+        return next;
+      });
     }
   };
 
@@ -254,27 +215,27 @@ export default function App() {
     if (target) {
       setDeletedBackup(target);
     }
-    setSessions((prev) => prev.filter((s) => s.id !== id));
-    if (currentUser) {
-      void deleteSessionInCloud(currentUser.uid, id);
-    }
+    setSessions((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      saveSessions(next);
+      return next;
+    });
   };
 
   const handleUndoDelete = () => {
     if (!deletedBackup) return;
     const restored = deletedBackup;
-    setSessions((prev) => [restored, ...prev]);
+    setSessions((prev) => {
+      const next = [restored, ...prev];
+      saveSessions(next);
+      return next;
+    });
     setDeletedBackup(null);
-    if (currentUser) {
-      void createSessionInCloud(currentUser.uid, restored);
-    }
   };
 
   const handleUpdateWeeklyGoal = (hours: number) => {
     setWeeklyGoalHours(hours);
-    if (currentUser) {
-      void updateGoalInCloud(currentUser.uid, hours);
-    }
+    saveWeeklyGoal(hours);
   };
 
   const handleSelectSubjectFilter = (subject: string) => {
@@ -290,17 +251,19 @@ export default function App() {
       ...exam,
       id: `exam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     };
-    setExams((prev) => [...prev, newExam]);
-    if (currentUser) {
-      void createExamInCloud(currentUser.uid, newExam);
-    }
+    setExams((prev) => {
+      const next = [...prev, newExam];
+      saveExams(next);
+      return next;
+    });
   };
 
   const handleDeleteExam = (id: string) => {
-    setExams((prev) => prev.filter((e) => e.id !== id));
-    if (currentUser) {
-      void deleteExamInCloud(currentUser.uid, id);
-    }
+    setExams((prev) => {
+      const next = prev.filter((e) => e.id !== id);
+      saveExams(next);
+      return next;
+    });
   };
 
   const handleAddFocusApp = (app: Omit<FocusApp, 'id'>) => {
@@ -308,17 +271,19 @@ export default function App() {
       ...app,
       id: `focus-app-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     };
-    setFocusApps((prev) => [...prev, newApp]);
-    if (currentUser) {
-      void createFocusAppInCloud(currentUser.uid, newApp);
-    }
+    setFocusApps((prev) => {
+      const next = [...prev, newApp];
+      saveFocusApps(next);
+      return next;
+    });
   };
 
   const handleDeleteFocusApp = (id: string) => {
-    setFocusApps((prev) => prev.filter((app) => app.id !== id));
-    if (currentUser) {
-      void deleteFocusAppInCloud(currentUser.uid, id);
-    }
+    setFocusApps((prev) => {
+      const next = prev.filter((app) => app.id !== id);
+      saveFocusApps(next);
+      return next;
+    });
   };
 
   const handleEnterFocusMode = () => {
@@ -335,21 +300,9 @@ export default function App() {
     const sampleSessions = createSampleSessions();
     const sampleExams = createSampleExams();
 
-    if (currentUser) {
-      for (const existingSession of sessions) {
-        void deleteSessionInCloud(currentUser.uid, existingSession.id);
-      }
-      for (const existingExam of exams) {
-        void deleteExamInCloud(currentUser.uid, existingExam.id);
-      }
-      for (const s of sampleSessions) {
-        void createSessionInCloud(currentUser.uid, s);
-      }
-      for (const ex of sampleExams) {
-        void createExamInCloud(currentUser.uid, ex);
-      }
-      void updateGoalInCloud(currentUser.uid, DEFAULT_WEEKLY_GOAL_HOURS);
-    }
+    saveSessions(sampleSessions);
+    saveExams(sampleExams);
+    saveWeeklyGoal(DEFAULT_WEEKLY_GOAL_HOURS);
 
     setSessions(sampleSessions);
     setExams(sampleExams);
@@ -380,19 +333,7 @@ export default function App() {
       <WinterAtmosphere enabled={atmosphereEnabled} />
 
       <div className="relative z-20 flex min-h-screen flex-col">
-        {showLoginPage ? (
-          <StudentLoginPage
-            currentUser={currentUser}
-            onContinueWithoutLogin={() => {
-              setShowLoginPage(false);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onAuthSuccess={() => {
-              setShowLoginPage(false);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        ) : isFocusMode ? (
+        {isFocusMode ? (
           <FocusModePage
             apps={focusApps}
             existingSubjects={existingSubjects}
@@ -405,13 +346,8 @@ export default function App() {
           <>
             <Header
               activeSection={activeSection}
-              studentLabel={studentLabel}
               onNavigate={handleNavigate}
               onOpenNewSession={() => handleOpenNewSession()}
-              onOpenLogin={() => {
-                setShowLoginPage(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
             />
 
             {/* Mobile quick navigation strip (non-sticky so viewport stays clean on phones) */}
@@ -440,39 +376,9 @@ export default function App() {
                   {label}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowLoginPage(true);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {studentLabel}
-              </button>
             </nav>
 
             <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-6 sm:px-6 sm:py-8">
-              {/* Quiet account mode notice */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/60 pb-3 text-xs text-slate-400">
-                <span>
-                  {cloudLoading
-                    ? 'Loading your student account...'
-                    : currentUser
-                      ? `Signed in as ${currentUser.displayName || currentUser.email} · Synced to your student profile`
-                      : 'Guest Mode · Saved locally in this browser (no login required)'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowLoginPage(true);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="font-medium text-sky-300 hover:text-sky-200 hover:underline cursor-pointer whitespace-nowrap"
-                >
-                  {currentUser ? 'Switch student / Sign out' : 'Sign in as a student'}
-                </button>
-              </div>
 
               <DashboardOverview
                 sessions={sessions}
@@ -541,13 +447,17 @@ export default function App() {
             <footer className="border-t border-slate-800/80 bg-[#090E1A]/80">
               <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p>
-                  {currentUser
-                    ? 'StudyLab · Study logs, targets, and exams synced to your student account.'
-                    : 'StudyLab · All study logs, targets, and exam dates are saved locally in your browser.'}
+                  StudyLab · All study logs, targets, and exam dates are saved locally in your browser.
                 </p>
                 <button
                   type="button"
-                  onClick={() => setAtmosphereEnabled((prev) => !prev)}
+                  onClick={() => {
+                    setAtmosphereEnabled((prev) => {
+                      const next = !prev;
+                      saveAtmosphereEnabled(next);
+                      return next;
+                    });
+                  }}
                   className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-sky-300 cursor-pointer whitespace-nowrap"
                 >
                   <Snowflake className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />

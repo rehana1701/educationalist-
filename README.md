@@ -14,7 +14,7 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 - **Confidence & Subject Balance**: Visualizes time spent per subject alongside daily study rhythm and automatically flags the weakest subject based on recorded confidence ratings (1–5).
 - **Dynamic Smart Alerts**: Surfaces real-time reminders when a subject hasn't been studied for 3+ days, shows the remaining hours needed to hit the weekly target, highlights low-confidence subjects, and warns about upcoming exams.
 - **Distraction-Free Tools**: Includes a built-in Focus Timer that logs elapsed minutes directly, an Exam Countdown tracker, and a dedicated Focus Mode containing only YouTube, Google, and user-approved study apps.
-- **Works Immediately Without Login**: Opens directly in browser-local Guest Mode (`localStorage`) so data persists across page reloads, with optional Google sign-in when Firebase is configured.
+- **Works Immediately Without Login**: Opens straight into the planner with automatic browser persistence (`localStorage`) so study logs, weekly targets, exam countdowns, and custom Focus Mode apps stay saved across page refreshes and browser restarts.
 
 ## Screenshots
 
@@ -32,11 +32,11 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 - **Filter & Search (F4)**: Filter records by search text, subject category, date range (From / To), or the last 7 days.
 - **Goal & Dashboard (F5)**: Editable weekly study-hours target, 7-day study total, weakest subject indicator, progress bar, Study Time per Subject chart, and 7-day Daily Rhythm chart.
 - **Smart Alerts (F6)**: Dynamic date- and goal-aware alerts for neglected subjects (3+ days without study), remaining hours towards the weekly target, low confidence subjects, upcoming exams, and active study streaks.
-- **Bonus Features**: Built-in Focus Timer, Exam Countdown, Focus Mode (YouTube, Google, and user-added study apps), and optional Student Login with Firebase.
+- **Bonus Features**: Built-in Focus Timer, Exam Countdown, and Focus Mode (YouTube, Google, and user-added study apps).
 
 ## Deploying to GitHub Pages
 
-1. Push this repository to GitHub (branch `main`). `firebase-applet-config.json` is excluded via `.gitignore` so no API keys or secrets are committed to your public repository; the deployed site runs automatically in browser-local mode (`localStorage`) with no login or backend required.
+1. Push this repository to GitHub (branch `main`). The deployed site runs completely in the browser using `localStorage` with no login, backend, or API keys required.
 2. In your GitHub repository, go to **Settings → Pages**.
 3. Under **Build and deployment → Source**, choose **GitHub Actions** (the included `.github/workflows/deploy.yml` builds `dist/` and deploys automatically).
    - *Why?* GitHub Pages cannot run uncompiled `.tsx` files directly from the repository root—it must serve the built `dist/` folder produced by `npm run build`.
@@ -48,8 +48,7 @@ StudyLab turns daily study logs into immediate, actionable insights with zero si
 - **Build Tool**: Vite 8 (`@vitejs/plugin-react`)
 - **Styling & Typography**: Tailwind CSS v4 (`@tailwindcss/vite`), Google Fonts (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`)
 - **Icons**: Lucide React (`lucide-react`)
-- **Browser Persistence**: `localStorage` (default no-login mode)
-- **Optional Cloud Auth & Database**: Firebase SDK (`firebase/app`, `firebase/auth`, `firebase/firestore`) — active only when a local `firebase-applet-config.json` is provided
+- **Browser Persistence**: `localStorage` (automatic local saving with cross-tab sync, no login required)
 - **CI/CD & Hosting**: GitHub Actions & GitHub Pages
 
 ## Running the Application Locally

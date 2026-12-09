@@ -1,11 +1,19 @@
 import { ExamItem, FocusApp, StudySession } from '../types/study';
 import { getOffsetDateStr } from './studyCalculations';
 
-const SESSIONS_KEY = 'studysprint_sessions_v1';
-const GOAL_KEY = 'studysprint_weekly_goal_v1';
-const EXAMS_KEY = 'studysprint_exams_v1';
-const ATMOSPHERE_KEY = 'studysprint_atmosphere_v1';
-const FOCUS_APPS_KEY = 'studysprint_focus_apps_v1';
+export const STORAGE_KEYS = {
+  SESSIONS: 'studysprint_sessions_v1',
+  GOAL: 'studysprint_weekly_goal_v1',
+  EXAMS: 'studysprint_exams_v1',
+  ATMOSPHERE: 'studysprint_atmosphere_v1',
+  FOCUS_APPS: 'studysprint_focus_apps_v1',
+} as const;
+
+const SESSIONS_KEY = STORAGE_KEYS.SESSIONS;
+const GOAL_KEY = STORAGE_KEYS.GOAL;
+const EXAMS_KEY = STORAGE_KEYS.EXAMS;
+const ATMOSPHERE_KEY = STORAGE_KEYS.ATMOSPHERE;
+const FOCUS_APPS_KEY = STORAGE_KEYS.FOCUS_APPS;
 
 export const DEFAULT_WEEKLY_GOAL_HOURS = 14;
 
@@ -94,6 +102,54 @@ export function createSampleExams(): ExamItem[] {
   ];
 }
 
+function isValidSession(item: unknown): item is StudySession {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Record<string, unknown>;
+  const confidence = Number(candidate.confidence);
+  return (
+    typeof candidate.id === 'string' &&
+    candidate.id.length > 0 &&
+    typeof candidate.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(candidate.date) &&
+    typeof candidate.subject === 'string' &&
+    candidate.subject.trim().length > 0 &&
+    typeof candidate.minutes === 'number' &&
+    Number.isFinite(candidate.minutes) &&
+    candidate.minutes > 0 &&
+    Number.isInteger(confidence) &&
+    confidence >= 1 &&
+    confidence <= 5
+  );
+}
+
+function isValidExam(item: unknown): item is ExamItem {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    candidate.id.length > 0 &&
+    typeof candidate.subject === 'string' &&
+    candidate.subject.trim().length > 0 &&
+    typeof candidate.title === 'string' &&
+    candidate.title.trim().length > 0 &&
+    typeof candidate.examDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(candidate.examDate)
+  );
+}
+
+function isValidFocusApp(item: unknown): item is FocusApp {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    candidate.id.length > 0 &&
+    typeof candidate.name === 'string' &&
+    candidate.name.trim().length > 0 &&
+    typeof candidate.url === 'string' &&
+    candidate.url.trim().length > 0
+  );
+}
+
 export function loadSessions(): StudySession[] {
   try {
     const raw = localStorage.getItem(SESSIONS_KEY);
@@ -104,7 +160,10 @@ export function loadSessions(): StudySession[] {
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed;
+    return parsed.filter(isValidSession).map((item) => ({
+      ...item,
+      createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+    }));
   } catch {
     return createSampleSessions();
   }
@@ -153,7 +212,7 @@ export function loadExams(): ExamItem[] {
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed;
+    return parsed.filter(isValidExam);
   } catch {
     return createSampleExams();
   }
@@ -194,7 +253,11 @@ export function loadFocusApps(): FocusApp[] {
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_FOCUS_APPS;
-    return parsed;
+    const valid = parsed.filter(isValidFocusApp);
+    if (valid.length === 0) return DEFAULT_FOCUS_APPS;
+    const byId = new Set(valid.map((a) => a.id));
+    const missingDefaults = DEFAULT_FOCUS_APPS.filter((d) => !byId.has(d.id));
+    return [...missingDefaults, ...valid];
   } catch {
     return DEFAULT_FOCUS_APPS;
   }
