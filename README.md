@@ -2,6 +2,16 @@
 
 A dark-themed personal study planner built to help students log daily study sessions, monitor progress towards a weekly study-hours goal, spot neglected or low-confidence subjects, and stay focused with smart alerts and a distraction-free Focus Mode.
 
+## Application Overview
+
+StudySprint turns daily study logs into immediate, actionable insights with zero sign-up required:
+
+- **Rolling 7-Day Tracking**: Calculates weekly study hours across today and the 6 days prior, tracking progress against a customizable weekly target.
+- **Confidence & Subject Balance**: Visualizes time spent per subject alongside daily study rhythm and automatically flags the weakest subject based on recorded confidence ratings (1–5).
+- **Dynamic Smart Alerts**: Surfaces real-time reminders when a subject hasn't been studied for 3+ days, shows the remaining hours needed to hit the weekly target, highlights low-confidence subjects, and warns about upcoming exams.
+- **Distraction-Free Tools**: Includes a built-in Focus Timer that logs elapsed minutes directly, an Exam Countdown tracker, and a dedicated Focus Mode containing only YouTube, Google, and user-approved study apps.
+- **Works Immediately Without Login**: Opens directly in browser-local Guest Mode (`localStorage`) so data persists across page reloads, with optional Google sign-in when Firebase is configured.
+
 ## Screenshots
 
 ### Weekly Overview, Smart Alerts & Charts
@@ -37,4 +47,31 @@ A dark-themed personal study planner built to help students log daily study sess
 - **Browser Persistence**: `localStorage` (default no-login mode)
 - **Optional Cloud Auth & Database**: Firebase SDK (`firebase/app`, `firebase/auth`, `firebase/firestore`) — active only when a local `firebase-applet-config.json` is provided
 - **CI/CD & Hosting**: GitHub Actions & GitHub Pages
+
+## Running the Application Locally
+
+### Prerequisites
+- Node.js 20+ (Node 22 LTS recommended)
+
+### Steps
+```bash
+# 1. Clone the repository
+git clone https://github.com/rehana1701/BUILD---Education.git
+cd BUILD---Education
+
+# 2. Install dependencies
+npm install --legacy-peer-deps
+
+# 3. Start the development server (runs at http://localhost:3000)
+npm run dev
+
+# 4. Build for production (outputs to ./dist)
+npm run build
+```
+
+## Author
+
+- **GitHub**: [@rehana1701](https://github.com/rehana1701)
+- **Live Site**: [StudySprint on GitHub Pages](https://rehana1701.github.io/BUILD---Education/)
+
 
