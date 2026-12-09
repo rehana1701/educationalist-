@@ -34,7 +34,7 @@ export function Header({
           }}
           className="font-display text-lg font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
         >
-          StudySprint
+          StudyLab
         </a>
 
         {/* Zone 2: Concise single-line text nav links */}

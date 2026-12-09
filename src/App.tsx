@@ -542,8 +542,8 @@ export default function App() {
               <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p>
                   {currentUser
-                    ? 'StudySprint · Study logs, targets, and exams synced to your student account.'
-                    : 'StudySprint · All study logs, targets, and exam dates are saved locally in your browser.'}
+                    ? 'StudyLab · Study logs, targets, and exams synced to your student account.'
+                    : 'StudyLab · All study logs, targets, and exam dates are saved locally in your browser.'}
                 </p>
                 <button
                   type="button"

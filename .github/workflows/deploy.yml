@@ -1,4 +1,4 @@
-name: Deploy StudySprint to GitHub Pages
+name: Deploy StudyLab to GitHub Pages
 
 on:
   push:

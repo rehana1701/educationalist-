@@ -38,14 +38,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               Something went wrong
             </h1>
             <p className="text-sm text-slate-400">
-              StudySprint ran into an unexpected error while syncing your data. Reloading usually resolves this right away.
+              StudyLab ran into an unexpected error while syncing your data. Reloading usually resolves this right away.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="rounded-lg bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-300 cursor-pointer"
             >
-              Reload StudySprint
+              Reload StudyLab
             </button>
           </div>
         </div>

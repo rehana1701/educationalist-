@@ -20,7 +20,7 @@ export function StudentLoginPage({
   const handleGoogleSignIn = async () => {
     if (!isFirebaseConfigured || !auth || !googleProvider) {
       setError(
-        'Cloud login is not configured in this deployment. Click "Continue without Login" below to use StudySprint in Guest Mode.'
+        'Cloud login is not configured in this deployment. Click "Continue without Login" below to use StudyLab in Guest Mode.'
       );
       return;
     }
@@ -68,7 +68,7 @@ export function StudentLoginPage({
       <header className="border-b border-slate-800/80 bg-[#090E1A]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6">
           <span className="font-display text-lg font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0">
-            StudySprint
+            StudyLab
           </span>
 
           <button

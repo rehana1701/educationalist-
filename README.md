@@ -1,10 +1,10 @@
-# StudySprint — Smart Study Planner
+# StudyLab — Smart Study Planner
 
 A dark-themed personal study planner built to help students log daily study sessions, monitor progress towards a weekly study-hours goal, spot neglected or low-confidence subjects, and stay focused with smart alerts and a distraction-free Focus Mode.
 
 ## Application Overview
 
-StudySprint turns daily study logs into immediate, actionable insights with zero sign-up required:
+StudyLab turns daily study logs into immediate, actionable insights with zero sign-up required:
 
 - **Rolling 7-Day Tracking**: Calculates weekly study hours across today and the 6 days prior, tracking progress against a customizable weekly target.
 - **Confidence & Subject Balance**: Visualizes time spent per subject alongside daily study rhythm and automatically flags the weakest subject based on recorded confidence ratings (1–5).
@@ -15,10 +15,10 @@ StudySprint turns daily study logs into immediate, actionable insights with zero
 ## Screenshots
 
 ### Weekly Overview, Smart Alerts & Charts
-![StudySprint Dashboard Overview](src/assets/images/dashboard_overview_preview_1796840341119.jpg)
+![StudyLab Dashboard Overview](src/assets/images/dashboard_overview_preview_1796840341119.jpg)
 
 ### Saved Session History, Focus Timer, Exam Countdown & Focus Mode
-![StudySprint Session History and Focus Tools](src/assets/images/session_history_focus_preview_1796840342841.jpg)
+![StudyLab Session History and Focus Tools](src/assets/images/session_history_focus_preview_1796840342841.jpg)
 
 ## Features
 
@@ -72,6 +72,6 @@ npm run build
 ## Author
 
 - **GitHub**: [@rehana1701](https://github.com/rehana1701)
-- **Live Site**: [StudySprint on GitHub Pages](https://rehana1701.github.io/BUILD---Education/)
+- **Live Site**: [StudyLab on GitHub Pages](https://rehana1701.github.io/BUILD---Education/)
 
 
