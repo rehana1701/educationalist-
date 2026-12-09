@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/assets/aistudio/image_7fc6f0d6_8b726495.jpg" alt="StudyLab Logo" width="200" />
+</p>
+
 # StudyLab — Smart Study Planner
 
 A dark-themed personal study planner built to help students log daily study sessions, monitor progress towards a weekly study-hours goal, spot neglected or low-confidence subjects, and stay focused with smart alerts and a distraction-free Focus Mode.
