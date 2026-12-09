@@ -169,20 +169,30 @@ export function StudentLoginPage({
               )}
 
               <div className="space-y-3">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleGoogleSignIn}
-                  className="inline-flex w-full items-center justify-center gap-2.5 rounded-lg bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm shadow-sky-500/20 transition-colors hover:bg-sky-300 disabled:opacity-60 cursor-pointer"
-                >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                  <span>{loading ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
-                </button>
+                {isFirebaseConfigured ? (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleGoogleSignIn}
+                    className="inline-flex w-full items-center justify-center gap-2.5 rounded-lg bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm shadow-sky-500/20 transition-colors hover:bg-sky-300 disabled:opacity-60 cursor-pointer"
+                  >
+                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    <span>{loading ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
+                  </button>
+                ) : (
+                  <p className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300 leading-relaxed">
+                    This public deployment runs in browser-only Guest Mode with no API keys or login required. All study logs stay saved in your browser.
+                  </p>
+                )}
 
                 <button
                   type="button"
                   onClick={onContinueWithoutLogin}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-200 transition-colors hover:border-slate-600 hover:bg-slate-800/80 cursor-pointer"
+                  className={`w-full rounded-lg px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                    isFirebaseConfigured
+                      ? 'border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-slate-600 hover:bg-slate-800/80'
+                      : 'bg-sky-400 font-semibold text-slate-950 hover:bg-sky-300'
+                  }`}
                 >
                   Continue without Login (Guest Mode)
                 </button>
