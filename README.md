@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/aistudio/image_7fc6f0d6_8b726495.jpg" alt="StudyLab Logo" width="200" />
+  <img src="public/assets/aistudio/image_7aa16626_1ce6da64.png" alt="StudyLab Logo" width="160" />
 </p>
 
 # StudyLab — Smart Study Planner
