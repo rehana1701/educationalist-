@@ -83,6 +83,7 @@ export default function App() {
 
   // Subscribe to Firebase Auth state (gates Firestore access vs Guest Mode localStorage)
   useEffect(() => {
+    if (!auth) return;
     let cancelled = false;
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (cancelled) return;

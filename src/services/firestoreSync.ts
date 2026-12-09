@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  Firestore,
   getDoc,
   getDocs,
   limit,
@@ -14,7 +15,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db as firestoreDb, handleFirestoreError, OperationType } from '../firebase';
 import { ConfidenceRating, ExamItem, FocusApp, StudySession } from '../types/study';
 import {
   createSampleExams,
@@ -40,7 +41,15 @@ function clampString(value: string, maxLen: number): string {
   return value.trim().slice(0, maxLen);
 }
 
+function requireDb(): Firestore {
+  if (!firestoreDb) {
+    throw new Error('Firebase Firestore is not configured.');
+  }
+  return firestoreDb;
+}
+
 export async function ensureStudentProfileAndLoad(user: User): Promise<StudentCloudData> {
+  const db = requireDb();
   const uid = user.uid;
   const profilePath = `users/${uid}`;
   const profileRef = doc(db, 'users', uid);
@@ -216,6 +225,7 @@ export async function ensureStudentProfileAndLoad(user: User): Promise<StudentCl
 }
 
 export async function createSessionInCloud(uid: string, session: StudySession): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/sessions/${session.id}`;
   try {
     await setDoc(doc(db, 'users', uid, 'sessions', session.id), {
@@ -237,6 +247,7 @@ export async function updateSessionInCloud(
   uid: string,
   session: StudySession
 ): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/sessions/${session.id}`;
   try {
     await updateDoc(doc(db, 'users', uid, 'sessions', session.id), {
@@ -253,6 +264,7 @@ export async function updateSessionInCloud(
 }
 
 export async function deleteSessionInCloud(uid: string, sessionId: string): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/sessions/${sessionId}`;
   try {
     await deleteDoc(doc(db, 'users', uid, 'sessions', sessionId));
@@ -262,6 +274,7 @@ export async function deleteSessionInCloud(uid: string, sessionId: string): Prom
 }
 
 export async function updateGoalInCloud(uid: string, weeklyGoalHours: number): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}`;
   try {
     await updateDoc(doc(db, 'users', uid), {
@@ -274,6 +287,7 @@ export async function updateGoalInCloud(uid: string, weeklyGoalHours: number): P
 }
 
 export async function createExamInCloud(uid: string, exam: ExamItem): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/exams/${exam.id}`;
   try {
     await setDoc(doc(db, 'users', uid, 'exams', exam.id), {
@@ -289,6 +303,7 @@ export async function createExamInCloud(uid: string, exam: ExamItem): Promise<vo
 }
 
 export async function deleteExamInCloud(uid: string, examId: string): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/exams/${examId}`;
   try {
     await deleteDoc(doc(db, 'users', uid, 'exams', examId));
@@ -298,6 +313,7 @@ export async function deleteExamInCloud(uid: string, examId: string): Promise<vo
 }
 
 export async function createFocusAppInCloud(uid: string, appItem: FocusApp): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/focusApps/${appItem.id}`;
   try {
     await setDoc(doc(db, 'users', uid, 'focusApps', appItem.id), {
@@ -314,6 +330,7 @@ export async function createFocusAppInCloud(uid: string, appItem: FocusApp): Pro
 }
 
 export async function deleteFocusAppInCloud(uid: string, appId: string): Promise<void> {
+  const db = requireDb();
   const path = `users/${uid}/focusApps/${appId}`;
   try {
     await deleteDoc(doc(db, 'users', uid, 'focusApps', appId));

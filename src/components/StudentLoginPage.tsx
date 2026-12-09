@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { User, signInWithPopup, signOut } from 'firebase/auth';
 import { ArrowLeft, BookOpen, CheckCircle2, LogIn, LogOut, ShieldCheck, UserCircle2 } from 'lucide-react';
-import { auth, googleProvider } from '../firebase';
+import { auth, googleProvider, isFirebaseConfigured } from '../firebase';
 
 interface StudentLoginPageProps {
   currentUser: User | null;
@@ -18,6 +18,12 @@ export function StudentLoginPage({
   const [error, setError] = useState<string | null>(null);
 
   const handleGoogleSignIn = async () => {
+    if (!isFirebaseConfigured || !auth || !googleProvider) {
+      setError(
+        'Cloud login is not configured in this deployment. Click "Continue without Login" below to use StudySprint in Guest Mode.'
+      );
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -32,6 +38,10 @@ export function StudentLoginPage({
         setError('Sign-in popup was closed before completing login.');
       } else if (code === 'auth/popup-blocked') {
         setError('Popup was blocked by your browser. Please allow popups and try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError(
+          'This domain is not yet authorized in Firebase Authentication settings. Add your GitHub Pages domain in Firebase Console, or use Guest Mode below.'
+        );
       } else {
         setError('Unable to sign in right now. You can try again or continue without login.');
       }
@@ -41,6 +51,7 @@ export function StudentLoginPage({
   };
 
   const handleSignOut = async () => {
+    if (!auth) return;
     setLoading(true);
     setError(null);
     try {
